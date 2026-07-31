@@ -1,0 +1,79 @@
+local function startFly()
+
+	if not root or not humanoid then return end
+	flying = true
+	humanoid.PlatformStand = true
+	attachment = Instance.new("Attachment")
+	attachment.Name = "FlyAttachment"
+	attachment.Parent = root
+	velocity = Instance.new("LinearVelocity")
+	velocity.Name = "FlyVelocity"
+	velocity.Attachment0 = attachment
+	velocity.RelativeTo = Enum.ActuatorRelativeTo.World
+	velocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+	velocity.VectorVelocity = Vector3.zero
+	velocity.Parent = root
+	velocity.MaxForce = math.huge
+	gyro = Instance.new("AlignOrientation")
+	gyro.Name = "FlyGyro"
+	gyro.Attachment0 = attachment
+	gyro.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	gyro.CFrame = workspace.CurrentCamera.CFrame
+	gyro.Responsiveness = 50
+	gyro.MaxTorque = math.huge
+	gyro.Parent = root
+	flyButton.Text = "Fly ON"
+end
+
+local function stopFly()
+
+	flying = false
+	if humanoid then
+		humanoid.PlatformStand = false
+	end
+	if velocity then
+		velocity:Destroy()
+		velocity = nil
+	end
+	if gyro then
+		gyro:Destroy()
+		gyro = nil
+	end
+	if attachment then
+		attachment:Destroy()
+		attachment = nil
+	end
+	flyButton.Text = "Fly OFF"
+end
+
+local function bindHold(button, vector)
+
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch
+		or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			holding[button] = vector
+		end
+	end)
+	button.InputEnded:Connect(function()
+		holding[button] = nil
+	end)
+
+end
+
+RunService.RenderStepped:Connect(function()
+
+	if flying and velocity and gyro then
+		local camera = workspace.CurrentCamera
+		local direction = Vector3.zero
+		for _,move in pairs(holding) do
+			direction += move
+		end
+		if direction.Magnitude > 0 then
+			direction = direction.Unit
+		end
+		velocity.VectorVelocity =
+			camera.CFrame:VectorToWorldSpace(direction) * speed
+		gyro.CFrame = camera.CFrame
+	end
+
+end)
